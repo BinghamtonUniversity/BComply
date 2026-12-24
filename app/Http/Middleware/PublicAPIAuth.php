@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Closure;
 
 class PublicAPIAuth
@@ -18,6 +19,20 @@ class PublicAPIAuth
     public function handle($request, Closure $next)
     {
         $logged_in = false;
+
+        //12/24/2026, AKT --  IP Checks
+        $ipisok=false;
+        foreach(config('app.allowed_ips', []) as $ip) {
+            if (str_starts_with(request()->ip(), $ip)) {
+                $ipisok = true;
+                break;
+            }
+        }
+        if(!$ipisok){
+            return response()->make('Access denied.', 403);
+        }
+        //12/24/2026, AKT --  IP Checks DONE
+
         if ($request->header('PHP_AUTH_USER', null) && $request->header('PHP_AUTH_PW', null)) {
             $username = $request->header('PHP_AUTH_USER');
             $password = $request->header('PHP_AUTH_PW');
@@ -31,7 +46,32 @@ class PublicAPIAuth
             $headers = ['WWW-Authenticate' => 'Basic'];
             return response()->make('Invalid credentials.', 401, $headers);
         } else {
-            return $next($request);
+            try {
+                $response = $next($request);
+            } catch (\Throwable $e) {
+                $this->logRequest($request, true, false, 500, $username);
+                throw $e;
+            }
+
+            $status = method_exists($response, 'getStatusCode') ? $response->getStatusCode() : 200;
+            $successful = $status >= 200 && $status < 400;
+            $this->logRequest($request, true, $successful, $status, $username);
+
+            return $response;
         }    
+    }
+
+    protected function logRequest($request, bool $validCredentials, bool $successful, int $status, ?string $username): void
+    {
+        Log::channel('api')->info('API request', [
+            'timestamp' => now()->toIso8601String(),
+            'ip' => $request->ip(),
+            'method' => $request->method(),
+            'url' => $request->fullUrl(),
+            'valid_credentials' => $validCredentials,
+            'successful' => $successful,
+            'status' => $status,
+            'username' => $username,
+        ]);
     }
 }

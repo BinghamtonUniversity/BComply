@@ -31,6 +31,7 @@ return [
     */
 
     'env' => env('APP_ENV', 'development'),
+    'allowed_ips' => array_map('trim', explode(',', env('ALLOWED_IPS', ''))),
     'key' => env('APP_KEY','base64:KIjwUolukaRAYrt2fNJzugtaNolEBTR/pDNx2OIOOuc='),
     'cipher' => 'AES-256-CBC',
 
