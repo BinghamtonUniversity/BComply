@@ -46,20 +46,20 @@ class PublicAPIAuth
             $headers = ['WWW-Authenticate' => 'Basic'];
             
             // Invalid Credentials
-            $this->logRequest($request, true, false, 401, $username);
+            $this->logRequest($request, true, false, 401, $$username ?? null);
 
             return response()->make('Invalid credentials.', 401, $headers);
         } else {
             try {
                 $response = $next($request);
             } catch (\Throwable $e) {
-                $this->logRequest($request, true, false, 500, $username);
+                $this->logRequest($request, true, false, 500, $username ?? null);
                 throw $e;
             }
 
             $status = method_exists($response, 'getStatusCode') ? $response->getStatusCode() : 200;
             $successful = $status >= 200 && $status < 400;
-            $this->logRequest($request, true, $successful, $status, $username);
+            $this->logRequest($request, true, $successful, $status, $username ?? null);
 
             return $response;
         }    
