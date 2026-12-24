@@ -46,7 +46,7 @@ class PublicAPIAuth
             $headers = ['WWW-Authenticate' => 'Basic'];
             
             // Invalid Credentials
-            $this->logRequest($request, true, false, 401, $$username ?? null);
+            $this->logRequest($request, true, false, 401, $username ?? null);
 
             return response()->make('Invalid credentials.', 401, $headers);
         } else {
